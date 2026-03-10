@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TrackFlow — Project & Issue Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0b0f;
+    --surface: #111318;
+    --surface2: #1a1d26;
+    --border: #252836;
+    --accent: #4f8ef7;
+    --accent2: #7c5cfc;
+    --green: #22c55e;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+    --orange: #f97316;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:var(--font-body); min-height:100vh; display:flex; }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 240px; min-height: 100vh; background: var(--surface);
+    border-right: 1px solid var(--border); display:flex; flex-direction:column;
+    position: fixed; left:0; top:0; bottom:0; z-index:100;
+    transition: width 0.3s;
+  }
+  .logo {
+    padding: 24px 20px; display:flex; align-items:center; gap:10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-icon {
+    width:36px; height:36px; background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius:10px; display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-head); font-weight:800; font-size:16px; color:#fff;
+  }
+  .logo-text { font-family:var(--font-head); font-size:18px; font-weight:700; }
+  .logo-text span { color: var(--accent); }
+
+  .nav { padding: 16px 12px; flex:1; }
+  .nav-section { margin-bottom: 24px; }
+  .nav-label { font-size: 10px; letter-spacing:2px; color:var(--muted); text-transform:uppercase; padding: 0 8px 8px; }
+  .nav-item {
+    display:flex; align-items:center; gap:10px; padding:10px 12px;
+    border-radius:8px; cursor:pointer; color:var(--muted); font-size:14px;
+    font-weight:500; transition: all 0.2s; margin-bottom:2px;
+  }
+  .nav-item:hover { background:var(--surface2); color:var(--text); }
+  .nav-item.active { background: rgba(79,142,247,0.15); color:var(--accent); }
+  .nav-item svg { flex-shrink:0; }
+  .nav-badge {
+    margin-left:auto; background:var(--accent); color:#fff; font-size:10px;
+    padding:2px 7px; border-radius:99px; font-weight:600;
+  }
+
+  .sidebar-footer {
+    padding: 16px; border-top:1px solid var(--border);
+  }
+  .user-card {
+    display:flex; align-items:center; gap:10px; padding:10px;
+    border-radius:8px; background:var(--surface2); cursor:pointer;
+  }
+  .avatar {
+    width:32px; height:32px; border-radius:8px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px;
+    flex-shrink:0;
+  }
+  .user-info .name { font-size:13px; font-weight:500; }
+  .user-info .role { font-size:11px; color:var(--muted); text-transform:capitalize; }
+
+  /* ── MAIN ── */
+  .main { margin-left:240px; flex:1; display:flex; flex-direction:column; min-height:100vh; }
+
+  .topbar {
+    height:64px; border-bottom:1px solid var(--border); display:flex; align-items:center;
+    padding: 0 28px; gap:16px; background:var(--surface); position:sticky; top:0; z-index:50;
+  }
+  .page-title { font-family:var(--font-head); font-size:20px; font-weight:700; flex:1; }
+  .search-box {
+    display:flex; align-items:center; gap:8px; background:var(--surface2);
+    border:1px solid var(--border); border-radius:8px; padding:8px 14px;
+    width:260px;
+  }
+  .search-box input {
+    background:none; border:none; outline:none; color:var(--text); font-size:14px; width:100%;
+    font-family:var(--font-body);
+  }
+  .search-box input::placeholder { color:var(--muted); }
+  .btn {
+    display:inline-flex; align-items:center; gap:7px; padding:9px 16px;
+    border-radius:8px; font-size:14px; font-weight:500; cursor:pointer;
+    border:none; transition: all 0.2s; font-family:var(--font-body);
+  }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color:#fff; }
+  .btn-primary:hover { opacity:0.9; transform:translateY(-1px); }
+  .btn-ghost { background: var(--surface2); color:var(--text); border:1px solid var(--border); }
+  .btn-ghost:hover { border-color:var(--accent); color:var(--accent); }
+  .btn-danger { background:rgba(239,68,68,0.15); color:var(--red); border:1px solid rgba(239,68,68,0.3); }
+
+  .content { padding: 28px; flex:1; }
+
+  /* ── PAGES ── */
+  .page { display:none; }
+  .page.active { display:block; }
+
+  /* ── STATS GRID ── */
+  .stats-grid { display:grid; grid-template-columns: repeat(4, 1fr); gap:16px; margin-bottom:24px; }
+  .stat-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px;
+    position:relative; overflow:hidden;
+  }
+  .stat-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:2px;
+  }
+  .stat-card.blue::before { background: var(--accent); }
+  .stat-card.green::before { background: var(--green); }
+  .stat-card.yellow::before { background: var(--yellow); }
+  .stat-card.red::before { background: var(--red); }
+  .stat-label { font-size:12px; color:var(--muted); margin-bottom:8px; text-transform:uppercase; letter-spacing:0.5px; }
+  .stat-value { font-family:var(--font-head); font-size:32px; font-weight:800; }
+  .stat-sub { font-size:12px; color:var(--muted); margin-top:4px; }
+  .stat-icon { position:absolute; right:20px; top:20px; opacity:0.15; }
+
+  /* ── TABLE ── */
+  .table-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+  .table-header { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; }
+  .table-title { font-family:var(--font-head); font-size:16px; font-weight:700; flex:1; }
+  table { width:100%; border-collapse:collapse; }
+  thead th {
+    padding: 12px 16px; text-align:left; font-size:11px; color:var(--muted);
+    text-transform:uppercase; letter-spacing:1px; border-bottom:1px solid var(--border);
+    font-weight:500;
+  }
+  tbody tr { transition: background 0.15s; }
+  tbody tr:hover { background: var(--surface2); }
+  tbody td { padding:14px 16px; font-size:14px; border-bottom:1px solid rgba(37,40,54,0.5); }
+  tbody tr:last-child td { border-bottom:none; }
+
+  /* ── BADGES ── */
+  .badge {
+    display:inline-flex; align-items:center; gap:5px; padding:4px 10px;
+    border-radius:6px; font-size:12px; font-weight:500;
+  }
+  .badge-dot { width:6px; height:6px; border-radius:50%; }
+  .badge.open { background:rgba(79,142,247,0.15); color:var(--accent); }
+  .badge.in_progress { background:rgba(245,158,11,0.15); color:var(--yellow); }
+  .badge.in_review { background:rgba(124,92,252,0.15); color:var(--accent2); }
+  .badge.done { background:rgba(34,197,94,0.15); color:var(--green); }
+  .badge.closed { background:rgba(107,114,128,0.15); color:var(--muted); }
+  .badge.critical { background:rgba(239,68,68,0.15); color:var(--red); }
+  .badge.high { background:rgba(249,115,22,0.15); color:var(--orange); }
+  .badge.medium { background:rgba(245,158,11,0.15); color:var(--yellow); }
+  .badge.low { background:rgba(34,197,94,0.15); color:var(--green); }
+
+  /* ── TYPE COLORS ── */
+  .type-it { color:#60a5fa; }
+  .type-biz { color:#a78bfa; }
+  .type-prod { color:#34d399; }
+  .type-change { color:#fb923c; }
+  .type-bug { color:#f87171; }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7);
+    z-index:1000; align-items:center; justify-content:center; backdrop-filter:blur(4px);
+  }
+  .modal-overlay.open { display:flex; }
+  .modal {
+    background:var(--surface); border:1px solid var(--border); border-radius:16px;
+    width:580px; max-height:90vh; overflow-y:auto;
+    animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp {
+    from { transform:translateY(20px); opacity:0; }
+    to { transform:translateY(0); opacity:1; }
+  }
+  .modal-head {
+    padding:20px 24px; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .modal-title { font-family:var(--font-head); font-size:18px; font-weight:700; }
+  .modal-close {
+    width:32px; height:32px; border-radius:8px; background:var(--surface2);
+    border:none; color:var(--muted); cursor:pointer; display:flex; align-items:center; justify-content:center;
+    transition: all 0.2s;
+  }
+  .modal-close:hover { color:var(--red); background:rgba(239,68,68,0.1); }
+  .modal-body { padding:24px; }
+  .modal-footer { padding:16px 24px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:10px; }
+
+  /* ── FORM ── */
+  .form-group { margin-bottom:18px; }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  label { display:block; font-size:13px; color:var(--muted); margin-bottom:6px; }
+  input, select, textarea {
+    width:100%; background:var(--surface2); border:1px solid var(--border);
+    border-radius:8px; padding:10px 14px; color:var(--text); font-family:var(--font-body);
+    font-size:14px; outline:none; transition: border-color 0.2s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  select option { background:var(--surface2); }
+  textarea { resize:vertical; min-height:90px; }
+
+  /* ── KPI SECTION ── */
+  .kpi-grid { display:grid; grid-template-columns: repeat(3, 1fr); gap:16px; margin-bottom:24px; }
+  .kpi-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:12px;
+    padding:20px; text-align:center;
+  }
+  .kpi-score {
+    font-family:var(--font-head); font-size:48px; font-weight:800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .kpi-label { font-size:13px; color:var(--muted); margin-top:4px; }
+  .kpi-bar-wrap { margin-top:10px; background:var(--surface2); border-radius:4px; height:6px; }
+  .kpi-bar { height:6px; border-radius:4px; background:linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 1s ease; }
+
+  .leaderboard-item {
+    display:flex; align-items:center; gap:14px; padding:14px 16px;
+    border-bottom:1px solid var(--border);
+  }
+  .leaderboard-item:last-child { border-bottom:none; }
+  .rank {
+    width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-head); font-size:13px; font-weight:800; flex-shrink:0;
+  }
+  .rank.r1 { background:rgba(245,158,11,0.2); color:var(--yellow); }
+  .rank.r2 { background:rgba(156,163,175,0.2); color:#9ca3af; }
+  .rank.r3 { background:rgba(180,100,60,0.2); color:#b46c3c; }
+  .rank.rn { background:var(--surface2); color:var(--muted); }
+  .dev-name { flex:1; font-size:14px; font-weight:500; }
+  .dev-score { font-family:var(--font-head); font-size:18px; font-weight:700; color:var(--accent); }
+
+  /* ── TICKET DETAIL PANEL ── */
+  .detail-modal { width: 780px; }
+  .ticket-number { font-family:var(--font-head); font-size:13px; color:var(--accent); margin-bottom:6px; }
+  .ticket-title-big { font-family:var(--font-head); font-size:22px; font-weight:700; margin-bottom:16px; }
+  .detail-grid { display:grid; grid-template-columns:1fr 260px; gap:20px; }
+  .detail-meta { display:flex; flex-direction:column; gap:14px; }
+  .meta-item label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; display:block; margin-bottom:4px; }
+  .meta-value { font-size:14px; }
+  .comments-list { margin-top:16px; display:flex; flex-direction:column; gap:10px; }
+  .comment-item { background:var(--surface2); border-radius:8px; padding:12px; }
+  .comment-author { font-size:12px; color:var(--accent); margin-bottom:4px; font-weight:600; }
+  .comment-text { font-size:14px; line-height:1.6; }
+  .comment-time { font-size:11px; color:var(--muted); margin-top:4px; }
+
+  /* ── EMPTY STATE ── */
+  .empty-state { text-align:center; padding:60px 20px; color:var(--muted); }
+  .empty-state svg { margin-bottom:16px; opacity:0.3; }
+  .empty-state p { font-size:15px; }
+
+  /* ── FILTER BAR ── */
+  .filter-bar { display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap; }
+  .filter-chip {
+    padding:7px 14px; border-radius:20px; font-size:13px; cursor:pointer;
+    border:1px solid var(--border); background:var(--surface); color:var(--muted);
+    transition: all 0.2s;
+  }
+  .filter-chip:hover, .filter-chip.active { border-color:var(--accent); color:var(--accent); background:rgba(79,142,247,0.1); }
+
+  /* ── TOAST ── */
+  .toast-container { position:fixed; bottom:24px; right:24px; display:flex; flex-direction:column; gap:8px; z-index:9999; }
+  .toast {
+    background:var(--surface); border:1px solid var(--border); border-radius:10px;
+    padding:12px 18px; font-size:14px; display:flex; align-items:center; gap:10px;
+    animation: toastIn 0.3s ease; min-width:260px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  @keyframes toastIn { from { transform:translateX(40px); opacity:0; } to { transform:translateX(0); opacity:1; } }
+  .toast.success { border-left:3px solid var(--green); }
+  .toast.error { border-left:3px solid var(--red); }
+  .toast.info { border-left:3px solid var(--accent); }
+
+  /* ── BOARD (Kanban) ── */
+  .board-wrap { display:grid; grid-template-columns: repeat(5, 1fr); gap:16px; align-items:start; }
+  .board-col { background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+  .board-col-head {
+    padding:12px 16px; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .board-col-title { font-size:13px; font-weight:600; }
+  .board-count {
+    background:var(--surface2); border-radius:99px; padding:2px 8px;
+    font-size:11px; color:var(--muted);
+  }
+  .board-cards { padding:10px; display:flex; flex-direction:column; gap:8px; min-height:80px; }
+  .board-card {
+    background:var(--surface2); border:1px solid var(--border); border-radius:8px;
+    padding:12px; cursor:pointer; transition: all 0.2s;
+  }
+  .board-card:hover { border-color:var(--accent); transform:translateY(-1px); }
+  .board-card-num { font-size:11px; color:var(--accent); margin-bottom:4px; }
+  .board-card-title { font-size:13px; font-weight:500; line-height:1.4; margin-bottom:8px; }
+  .board-card-footer { display:flex; align-items:center; justify-content:space-between; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 1200px) {
+    .stats-grid { grid-template-columns: repeat(2,1fr); }
+    .kpi-grid { grid-template-columns: repeat(2,1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">TF</div>
+    <div class="logo-text">Track<span>Flow</span></div>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-section">
+      <div class="nav-label">Main</div>
+      <div class="nav-item active" onclick="showPage('dashboard',this)">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item" onclick="showPage('tickets',this)">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="12" y2="16"/></svg>
+        Tickets
+        <span class="nav-badge" id="openCount">0</span>
+      </div>
+      <div class="nav-item" onclick="showPage('board',this)">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="11" rx="1"/><rect x="17" y="3" width="5" height="15" rx="1"/></svg>
+        Kanban Board
+      </div>
+      <div class="nav-item" onclick="showPage('projects',this)">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+        Projects
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Analytics</div>
+      <div class="nav-item" onclick="showPage('kpi',this)">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        KPI Tracker
+      </div>
+      <div class="nav-item" onclick="showPage('users',this)">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+        Team
+      </div>
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="avatar" id="sidebarAvatar">A</div>
+      <div class="user-info">
+        <div class="name" id="sidebarName">Admin</div>
+        <div class="role" id="sidebarRole">admin</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div class="page-title" id="topbarTitle">Dashboard</div>
+    <div class="search-box">
+      <svg width="15" height="15" fill="none" stroke="#6b7280" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input type="text" placeholder="Search tickets..." id="globalSearch" oninput="handleSearch(this.value)"/>
+    </div>
+    <button class="btn btn-primary" onclick="openCreateTicket()">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      New Ticket
+    </button>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD PAGE -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card blue">
+          <div class="stat-icon">
+            <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/></svg>
+          </div>
+          <div class="stat-label">Total Tickets</div>
+          <div class="stat-value" id="d-total">0</div>
+          <div class="stat-sub">All time</div>
+        </div>
+        <div class="stat-card yellow">
+          <div class="stat-icon">
+            <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div class="stat-label">In Progress</div>
+          <div class="stat-value" id="d-inprogress">0</div>
+          <div class="stat-sub">Active work</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-icon">
+            <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div class="stat-label">Resolved</div>
+          <div class="stat-value" id="d-resolved">0</div>
+          <div class="stat-sub">This month</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-icon">
+            <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <div class="stat-label">Critical</div>
+          <div class="stat-value" id="d-critical">0</div>
+          <div class="stat-sub">Need attention</div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 340px; gap:20px;">
+        <div class="table-card">
+          <div class="table-header">
+            <div class="table-title">Recent Tickets</div>
+            <button class="btn btn-ghost" onclick="showPage('tickets', document.querySelector('[onclick*=tickets]'))">View All</button>
+          </div>
+          <table>
+            <thead><tr>
+              <th>Ticket</th><th>Title</th><th>Type</th><th>Priority</th><th>Status</th><th>Assignee</th>
+            </tr></thead>
+            <tbody id="recentTicketsBody">
+              <tr><td colspan="6"><div class="empty-state"><p>No tickets yet</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-card">
+          <div class="table-header">
+            <div class="table-title">🏆 Top Performers</div>
+          </div>
+          <div id="topDevsList">
+            <div class="empty-state"><p>No KPI data yet</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TICKETS PAGE -->
+    <div class="page" id="page-tickets">
+      <div class="filter-bar">
+        <div class="filter-chip active" onclick="filterTickets('all',this)">All</div>
+        <div class="filter-chip" onclick="filterTickets('open',this)">Open</div>
+        <div class="filter-chip" onclick="filterTickets('in_progress',this)">In Progress</div>
+        <div class="filter-chip" onclick="filterTickets('in_review',this)">In Review</div>
+        <div class="filter-chip" onclick="filterTickets('done',this)">Done</div>
+        <div style="margin-left:auto; display:flex; gap:8px;">
+          <select id="typeFilter" onchange="renderTickets()" style="width:160px; padding:7px 12px; font-size:13px;">
+            <option value="">All Types</option>
+            <option value="IT Issue">IT Issue</option>
+            <option value="Business Issue">Business Issue</option>
+            <option value="Product Development">Product Dev</option>
+            <option value="Change Request">Change Request</option>
+            <option value="Bug">Bug</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">All Tickets</div>
+          <span id="ticketCountBadge" style="font-size:13px; color:var(--muted);">0 tickets</span>
+        </div>
+        <table>
+          <thead><tr>
+            <th>ID</th><th>Title</th><th>Type</th><th>Priority</th><th>Status</th><th>Assignee</th><th>Due Date</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="ticketsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- BOARD PAGE -->
+    <div class="page" id="page-board">
+      <div style="margin-bottom:20px; display:flex; gap:10px; align-items:center;">
+        <select id="boardProjectFilter" onchange="renderBoard()" style="width:200px; padding:9px 12px; font-size:13px;">
+          <option value="">All Projects</option>
+        </select>
+        <span style="font-size:13px; color:var(--muted);">Drag cards to update status (UI demo)</span>
+      </div>
+      <div class="board-wrap" id="boardWrap"></div>
+    </div>
+
+    <!-- PROJECTS PAGE -->
+    <div class="page" id="page-projects">
+      <div style="display:flex; justify-content:flex-end; margin-bottom:20px;">
+        <button class="btn btn-primary" onclick="openCreateProject()">+ New Project</button>
+      </div>
+      <div class="table-card">
+        <div class="table-header"><div class="table-title">Projects</div></div>
+        <table>
+          <thead><tr><th>Key</th><th>Name</th><th>Description</th><th>Manager</th><th>Tickets</th><th>Status</th></tr></thead>
+          <tbody id="projectsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- KPI PAGE -->
+    <div class="page" id="page-kpi">
+      <div style="display:flex; align-items:center; gap:16px; margin-bottom:24px;">
+        <select id="kpiUserFilter" onchange="renderKPI()" style="width:220px; padding:9px 12px; font-size:13px;">
+          <option value="">All Developers</option>
+        </select>
+        <span style="font-size:13px; color:var(--muted);">Showing: <strong style="color:var(--text);" id="kpiPeriod">Current Period</strong></span>
+      </div>
+      <div class="kpi-grid" id="kpiCardsArea"></div>
+      <div class="table-card">
+        <div class="table-header"><div class="table-title">🏆 KPI Leaderboard</div></div>
+        <div id="leaderboardList"></div>
+      </div>
+    </div>
+
+    <!-- USERS/TEAM PAGE -->
+    <div class="page" id="page-users">
+      <div style="display:flex; justify-content:flex-end; margin-bottom:20px;">
+        <button class="btn btn-primary" onclick="openCreateUser()">+ Add Member</button>
+      </div>
+      <div class="table-card">
+        <div class="table-header"><div class="table-title">Team Members</div></div>
+        <table>
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Team</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="usersBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- MODALS -->
+
+<!-- Create Ticket Modal -->
+<div class="modal-overlay" id="ticketModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="ticketModalTitle">Create New Ticket</div>
+      <button class="modal-close" onclick="closeModal('ticketModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Title *</label>
+        <input type="text" id="t-title" placeholder="Brief description of the issue..."/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Type *</label>
+          <select id="t-type">
+            <option value="IT Issue">🖥️ IT Issue</option>
+            <option value="Business Issue">💼 Business Issue</option>
+            <option value="Product Development">🚀 Product Development</option>
+            <option value="Change Request">🔄 Change Request</option>
+            <option value="Bug">🐛 Bug</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Priority *</label>
+          <select id="t-priority">
+            <option value="low">🟢 Low</option>
+            <option value="medium" selected>🟡 Medium</option>
+            <option value="high">🟠 High</option>
+            <option value="critical">🔴 Critical</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Project *</label>
+          <select id="t-project">
+            <option value="">Select project...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Assign To</label>
+          <select id="t-assignee">
+            <option value="">Unassigned</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Story Points</label>
+          <input type="number" id="t-points" min="0" max="100" value="0" placeholder="0"/>
+        </div>
+        <div class="form-group">
+          <label>Due Date</label>
+          <input type="datetime-local" id="t-duedate"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea id="t-desc" placeholder="Detailed description, steps to reproduce, expected behavior..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('ticketModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTicket()">Create Ticket</button>
+    </div>
+  </div>
+</div>
+
+<!-- Ticket Detail Modal -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal detail-modal">
+    <div class="modal-head">
+      <div>
+        <div class="ticket-number" id="detail-num">TF-0001</div>
+        <div class="modal-title" id="detail-title">Ticket Title</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('detailModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="detail-grid">
+        <div>
+          <div style="margin-bottom:16px;">
+            <label style="font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; display:block; margin-bottom:8px;">Description</label>
+            <div id="detail-desc" style="font-size:14px; line-height:1.7; color:var(--muted);">No description provided.</div>
+          </div>
+          <div>
+            <label style="font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; display:block; margin-bottom:10px;">Comments</label>
+            <div class="comments-list" id="detail-comments"></div>
+            <div style="margin-top:12px; display:flex; gap:8px;">
+              <input type="text" id="newComment" placeholder="Add a comment..." style="flex:1;"/>
+              <button class="btn btn-primary" onclick="addComment()">Post</button>
+            </div>
+          </div>
+        </div>
+        <div class="detail-meta">
+          <div class="meta-item">
+            <label>Status</label>
+            <select id="detail-status" onchange="updateTicketStatus()" style="font-size:13px; padding:7px 10px;">
+              <option value="open">Open</option>
+              <option value="in_progress">In Progress</option>
+              <option value="in_review">In Review</option>
+              <option value="testing">Testing</option>
+              <option value="done">Done</option>
+              <option value="closed">Closed</option>
+            </select>
+          </div>
+          <div class="meta-item">
+            <label>Priority</label>
+            <div id="detail-priority" class="meta-value"></div>
+          </div>
+          <div class="meta-item">
+            <label>Type</label>
+            <div id="detail-type" class="meta-value"></div>
+          </div>
+          <div class="meta-item">
+            <label>Assignee</label>
+            <div id="detail-assignee" class="meta-value"></div>
+          </div>
+          <div class="meta-item">
+            <label>Reporter</label>
+            <div id="detail-reporter" class="meta-value"></div>
+          </div>
+          <div class="meta-item">
+            <label>Story Points</label>
+            <div id="detail-points" class="meta-value"></div>
+          </div>
+          <div class="meta-item">
+            <label>Due Date</label>
+            <div id="detail-due" class="meta-value"></div>
+          </div>
+          <div class="meta-item">
+            <label>Created</label>
+            <div id="detail-created" class="meta-value"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create Project Modal -->
+<div class="modal-overlay" id="projectModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">Create Project</div>
+      <button class="modal-close" onclick="closeModal('projectModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Project Name *</label>
+          <input type="text" id="p-name" placeholder="My Project"/>
+        </div>
+        <div class="form-group">
+          <label>Key * (3-5 chars)</label>
+          <input type="text" id="p-key" placeholder="MYP" maxlength="5" style="text-transform:uppercase;"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea id="p-desc" placeholder="Project description..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('projectModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveProject()">Create Project</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create User Modal -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">Add Team Member</div>
+      <button class="modal-close" onclick="closeModal('userModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input type="text" id="u-name" placeholder="John Doe"/>
+        </div>
+        <div class="form-group">
+          <label>Email *</label>
+          <input type="email" id="u-email" placeholder="john@company.com"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Role</label>
+          <select id="u-role">
+            <option value="developer">Developer</option>
+            <option value="manager">Manager</option>
+            <option value="viewer">Viewer</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Password *</label>
+          <input type="password" id="u-pass" placeholder="••••••••"/>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('userModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveUser()">Add Member</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// TRACKFLOW FRONTEND - Complete Application State & Logic
+// ═══════════════════════════════════════════════════════════════
+
+const API = 'http://localhost:8000/api';
+let authToken = localStorage.getItem('tf_token') || null;
+let currentUser = JSON.parse(localStorage.getItem('tf_user') || 'null');
+let activeFilter = 'all';
+let currentTicketId = null;
+
+// ── LOCAL DATA STORE (Demo mode without backend) ──
+let store = {
+  tickets: JSON.parse(localStorage.getItem('tf_tickets') || '[]'),
+  projects: JSON.parse(localStorage.getItem('tf_projects') || '[]'),
+  users: JSON.parse(localStorage.getItem('tf_users') || '[]'),
+  comments: JSON.parse(localStorage.getItem('tf_comments') || '[]'),
+};
+
+// Seed demo data on first load
+if (store.projects.length === 0) {
+  store.projects = [
+    { id:1, key:'TF', name:'TrackFlow Core', description:'Main platform development', manager_id:1, is_active:true, created_at:new Date().toISOString() },
+    { id:2, key:'IT', name:'IT Operations', description:'Internal IT issues & infra', manager_id:2, is_active:true, created_at:new Date().toISOString() },
+    { id:3, key:'MKT', name:'Marketing Platform', description:'Marketing tools & campaigns', manager_id:1, is_active:true, created_at:new Date().toISOString() },
+  ];
+  store.users = [
+    { id:1, name:'Rahul Sharma', email:'rahul@company.com', role:'admin', team_id:1, is_active:true, created_at:new Date().toISOString() },
+    { id:2, name:'Priya Patel', email:'priya@company.com', role:'manager', team_id:1, is_active:true, created_at:new Date().toISOString() },
+    { id:3, name:'Amit Kumar', email:'amit@company.com', role:'developer', team_id:1, is_active:true, created_at:new Date().toISOString() },
+    { id:4, name:'Sneha Singh', email:'sneha@company.com', role:'developer', team_id:1, is_active:true, created_at:new Date().toISOString() },
+    { id:5, name:'Vikram Joshi', email:'vikram@company.com', role:'developer', team_id:1, is_active:true, created_at:new Date().toISOString() },
+  ];
+  store.tickets = [
+    { id:1, ticket_number:'TF-0001', title:'Setup CI/CD Pipeline for production', type:'Product Development', priority:'high', status:'in_progress', project_id:1, assigned_to_id:3, reporter_id:2, story_points:8, due_date:'2026-03-15T00:00:00Z', created_at:'2026-03-01T10:00:00Z', description:'Configure GitHub Actions for automated deployments to production environment.' },
+    { id:2, ticket_number:'IT-0001', title:'Server crash - Production down', type:'IT Issue', priority:'critical', status:'open', project_id:2, assigned_to_id:4, reporter_id:1, story_points:5, due_date:'2026-03-11T00:00:00Z', created_at:'2026-03-09T08:00:00Z', description:'Production server experiencing intermittent crashes. High memory usage detected.' },
+    { id:3, ticket_number:'TF-0002', title:'New user onboarding flow redesign', type:'Product Development', priority:'medium', status:'in_review', project_id:1, assigned_to_id:3, reporter_id:2, story_points:13, due_date:'2026-03-20T00:00:00Z', created_at:'2026-03-02T11:00:00Z', description:'Redesign the onboarding flow based on user research findings.' },
+    { id:4, ticket_number:'IT-0002', title:'Email notifications not sending', type:'IT Issue', priority:'high', status:'open', project_id:2, assigned_to_id:5, reporter_id:1, story_points:3, due_date:'2026-03-12T00:00:00Z', created_at:'2026-03-08T14:00:00Z', description:'SMTP server configuration issue causing email delivery failures.' },
+    { id:5, ticket_number:'MKT-0001', title:'Landing page A/B test implementation', type:'Change Request', priority:'low', status:'done', project_id:3, assigned_to_id:4, reporter_id:2, story_points:5, due_date:'2026-03-08T00:00:00Z', created_at:'2026-03-01T09:00:00Z', description:'Implement A/B testing on landing page hero section.', resolved_at:'2026-03-07T16:00:00Z' },
+    { id:6, ticket_number:'TF-0003', title:'API rate limiting implementation', type:'Product Development', priority:'medium', status:'open', project_id:1, assigned_to_id:null, reporter_id:2, story_points:8, due_date:'2026-03-25T00:00:00Z', created_at:'2026-03-05T15:00:00Z', description:'Add rate limiting to all public API endpoints to prevent abuse.' },
+    { id:7, ticket_number:'IT-0003', title:'Database backup automation', type:'Business Issue', priority:'high', status:'in_progress', project_id:2, assigned_to_id:5, reporter_id:1, story_points:5, due_date:'2026-03-18T00:00:00Z', created_at:'2026-03-06T10:00:00Z', description:'Automate daily database backups to cloud storage.' },
+  ];
+  saveStore();
+}
+
+if (!currentUser) {
+  currentUser = store.users[0];
+  localStorage.setItem('tf_user', JSON.stringify(currentUser));
+}
+
+function saveStore() {
+  localStorage.setItem('tf_tickets', JSON.stringify(store.tickets));
+  localStorage.setItem('tf_projects', JSON.stringify(store.projects));
+  localStorage.setItem('tf_users', JSON.stringify(store.users));
+  localStorage.setItem('tf_comments', JSON.stringify(store.comments));
+}
+
+// ── NAVIGATION ──
+function showPage(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (el) el.classList.add('active');
+  const titles = { dashboard:'Dashboard', tickets:'Tickets', board:'Kanban Board', projects:'Projects', kpi:'KPI Tracker', users:'Team' };
+  document.getElementById('topbarTitle').textContent = titles[page] || page;
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'tickets') renderTickets();
+  if (page === 'board') renderBoard();
+  if (page === 'projects') renderProjects();
+  if (page === 'kpi') renderKPI();
+  if (page === 'users') renderUsers();
+}
+
+// ── SIDEBAR USER ──
+function updateSidebarUser() {
+  if (currentUser) {
+    document.getElementById('sidebarAvatar').textContent = currentUser.name[0].toUpperCase();
+    document.getElementById('sidebarName').textContent = currentUser.name;
+    document.getElementById('sidebarRole').textContent = currentUser.role;
+  }
+}
+updateSidebarUser();
+
+// ── HELPERS ──
+function getUserName(id) {
+  const u = store.users.find(u => u.id === id);
+  return u ? u.name : 'Unassigned';
+}
+function getProject(id) {
+  return store.projects.find(p => p.id === id) || {};
+}
+function fmtDate(d) {
+  if (!d) return '—';
+  return new Date(d).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+}
+function statusBadge(s) {
+  const labels = { open:'Open', in_progress:'In Progress', in_review:'In Review', testing:'Testing', done:'Done', closed:'Closed', cancelled:'Cancelled' };
+  return `<span class="badge ${s}"><span class="badge-dot" style="background:currentColor"></span>${labels[s] || s}</span>`;
+}
+function priorityBadge(p) {
+  return `<span class="badge ${p}">${p.charAt(0).toUpperCase()+p.slice(1)}</span>`;
+}
+function typeIcon(t) {
+  const icons = { 'IT Issue':'🖥️','Business Issue':'💼','Product Development':'🚀','Change Request':'🔄','Bug':'🐛' };
+  const cls = { 'IT Issue':'type-it','Business Issue':'type-biz','Product Development':'type-prod','Change Request':'type-change','Bug':'type-bug' };
+  return `<span class="${cls[t] || ''}">${icons[t] || '📋'} ${t}</span>`;
+}
+function nextId(arr) { return arr.length ? Math.max(...arr.map(i => i.id)) + 1 : 1; }
+
+// ── DASHBOARD ──
+function renderDashboard() {
+  const t = store.tickets;
+  document.getElementById('d-total').textContent = t.length;
+  document.getElementById('d-inprogress').textContent = t.filter(x => x.status === 'in_progress').length;
+  document.getElementById('d-resolved').textContent = t.filter(x => ['done','closed'].includes(x.status)).length;
+  document.getElementById('d-critical').textContent = t.filter(x => x.priority === 'critical').length;
+  document.getElementById('openCount').textContent = t.filter(x => x.status === 'open').length;
+
+  const recent = [...t].sort((a,b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 8);
+  document.getElementById('recentTicketsBody').innerHTML = recent.length ? recent.map(r => `
+    <tr onclick="openDetail(${r.id})" style="cursor:pointer;">
+      <td style="font-family:'Syne',sans-serif; color:var(--accent); font-size:13px;">${r.ticket_number}</td>
+      <td style="max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${r.title}</td>
+      <td>${typeIcon(r.type)}</td>
+      <td>${priorityBadge(r.priority)}</td>
+      <td>${statusBadge(r.status)}</td>
+      <td>${getUserName(r.assigned_to_id)}</td>
+    </tr>`).join('') : `<tr><td colspan="6"><div class="empty-state"><p>No tickets yet</p></div></td></tr>`;
+
+  // Top developers (calculated from ticket data)
+  const devStats = {};
+  store.users.filter(u => u.role === 'developer').forEach(u => {
+    const resolved = t.filter(x => x.assigned_to_id === u.id && ['done','closed'].includes(x.status)).length;
+    const total = t.filter(x => x.assigned_to_id === u.id).length;
+    const score = total > 0 ? Math.round((resolved/total)*100) : 0;
+    devStats[u.id] = { name: u.name, resolved, score };
+  });
+  const sorted = Object.values(devStats).sort((a,b) => b.score - a.score);
+  const rankClasses = ['r1','r2','r3','rn','rn'];
+  document.getElementById('topDevsList').innerHTML = sorted.length ? sorted.map((d,i) => `
+    <div class="leaderboard-item">
+      <div class="rank ${rankClasses[i]||'rn'}">${i+1}</div>
+      <div>
+        <div class="dev-name">${d.name}</div>
+        <div style="font-size:12px; color:var(--muted);">${d.resolved} tickets resolved</div>
+      </div>
+      <div class="dev-score">${d.score}%</div>
+    </div>`).join('') : `<div class="empty-state"><p>No developers yet</p></div>`;
+}
+
+// ── TICKETS ──
+function renderTickets() {
+  let tickets = [...store.tickets];
+  const typeF = document.getElementById('typeFilter').value;
+  if (activeFilter !== 'all') tickets = tickets.filter(t => t.status === activeFilter);
+  if (typeF) tickets = tickets.filter(t => t.type === typeF);
+  const search = document.getElementById('globalSearch').value.toLowerCase();
+  if (search) tickets = tickets.filter(t => t.title.toLowerCase().includes(search) || t.ticket_number.toLowerCase().includes(search));
+  tickets.sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+  document.getElementById('ticketCountBadge').textContent = `${tickets.length} ticket${tickets.length !== 1 ? 's' : ''}`;
+  document.getElementById('ticketsBody').innerHTML = tickets.length ? tickets.map(t => `
+    <tr>
+      <td style="font-family:'Syne',sans-serif; color:var(--accent); font-size:12px; cursor:pointer;" onclick="openDetail(${t.id})">${t.ticket_number}</td>
+      <td style="max-width:260px; cursor:pointer;" onclick="openDetail(${t.id})">
+        <div style="font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${t.title}</div>
+        <div style="font-size:11px; color:var(--muted);">${getProject(t.project_id).key || ''}</div>
+      </td>
+      <td>${typeIcon(t.type)}</td>
+      <td>${priorityBadge(t.priority)}</td>
+      <td>${statusBadge(t.status)}</td>
+      <td>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div class="avatar" style="width:24px; height:24px; font-size:10px; border-radius:6px;">${getUserName(t.assigned_to_id)[0]}</div>
+          ${getUserName(t.assigned_to_id)}
+        </div>
+      </td>
+      <td style="font-size:13px; color:${t.due_date && new Date(t.due_date) < new Date() && !['done','closed'].includes(t.status) ? 'var(--red)' : 'var(--muted)'};">${fmtDate(t.due_date)}</td>
+      <td>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px;" onclick="openDetail(${t.id})">View</button>
+          <button class="btn btn-danger" style="padding:5px 10px; font-size:12px;" onclick="deleteTicket(${t.id})">Del</button>
+        </div>
+      </td>
+    </tr>`).join('') : `<tr><td colspan="8"><div class="empty-state"><svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg><p>No tickets found</p></div></td></tr>`;
+}
+
+function filterTickets(filter, el) {
+  activeFilter = filter;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderTickets();
+}
+
+function handleSearch(val) {
+  renderTickets();
+}
+
+// ── KANBAN BOARD ──
+function renderBoard() {
+  const cols = [
+    { id:'open', label:'Open', color:'var(--accent)' },
+    { id:'in_progress', label:'In Progress', color:'var(--yellow)' },
+    { id:'in_review', label:'In Review', color:'var(--accent2)' },
+    { id:'testing', label:'Testing', color:'var(--orange)' },
+    { id:'done', label:'Done', color:'var(--green)' },
+  ];
+  const projId = parseInt(document.getElementById('boardProjectFilter').value) || null;
+  let tickets = projId ? store.tickets.filter(t => t.project_id === projId) : store.tickets;
+
+  document.getElementById('boardWrap').innerHTML = cols.map(col => {
+    const colTickets = tickets.filter(t => t.status === col.id);
+    return `
+    <div class="board-col">
+      <div class="board-col-head">
+        <span class="board-col-title" style="color:${col.color}">${col.label}</span>
+        <span class="board-count">${colTickets.length}</span>
+      </div>
+      <div class="board-cards">
+        ${colTickets.length ? colTickets.map(t => `
+          <div class="board-card" onclick="openDetail(${t.id})">
+            <div class="board-card-num">${t.ticket_number}</div>
+            <div class="board-card-title">${t.title}</div>
+            <div class="board-card-footer">
+              ${priorityBadge(t.priority)}
+              <div class="avatar" style="width:22px;height:22px;font-size:9px;border-radius:5px;">${getUserName(t.assigned_to_id)[0]}</div>
+            </div>
+          </div>`).join('') : `<div style="padding:16px; text-align:center; color:var(--muted); font-size:13px;">Empty</div>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── PROJECTS ──
+function renderProjects() {
+  document.getElementById('projectsBody').innerHTML = store.projects.map(p => {
+    const count = store.tickets.filter(t => t.project_id === p.id).length;
+    return `<tr>
+      <td style="font-family:'Syne',sans-serif; color:var(--accent); font-weight:700;">${p.key}</td>
+      <td style="font-weight:500;">${p.name}</td>
+      <td style="color:var(--muted); font-size:13px;">${p.description || '—'}</td>
+      <td>${getUserName(p.manager_id)}</td>
+      <td><span style="background:rgba(79,142,247,0.1); color:var(--accent); padding:3px 10px; border-radius:99px; font-size:12px; font-weight:600;">${count}</span></td>
+      <td><span class="badge ${p.is_active ? 'done' : 'closed'}">${p.is_active ? 'Active' : 'Inactive'}</span></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="6"><div class="empty-state"><p>No projects yet</p></div></td></tr>`;
+}
+
+// ── KPI ──
+function renderKPI() {
+  const devs = store.users.filter(u => u.role === 'developer');
+  const selectedId = parseInt(document.getElementById('kpiUserFilter').value) || null;
+  const targetDevs = selectedId ? devs.filter(d => d.id === selectedId) : devs;
+
+  // KPI cards for each dev
+  document.getElementById('kpiCardsArea').innerHTML = targetDevs.map(dev => {
+    const resolved = store.tickets.filter(t => t.assigned_to_id === dev.id && ['done','closed'].includes(t.status)).length;
+    const total = store.tickets.filter(t => t.assigned_to_id === dev.id).length;
+    const onTime = store.tickets.filter(t => t.assigned_to_id === dev.id && ['done','closed'].includes(t.status) && t.due_date && new Date(t.resolved_at) <= new Date(t.due_date)).length;
+    const score = total > 0 ? Math.round((resolved/total)*80 + (resolved > 0 ? (onTime/resolved)*20 : 0)) : 0;
+    const sp = store.tickets.filter(t => t.assigned_to_id === dev.id && ['done','closed'].includes(t.status)).reduce((s,t) => s + (t.story_points||0), 0);
+    return `
+    <div class="kpi-card">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px; text-align:left;">
+        <div class="avatar">${dev.name[0]}</div>
+        <div>
+          <div style="font-weight:600; font-size:15px;">${dev.name}</div>
+          <div style="font-size:11px; color:var(--muted);">Developer</div>
+        </div>
+      </div>
+      <div class="kpi-score">${score}</div>
+      <div class="kpi-label">KPI Score / 100</div>
+      <div class="kpi-bar-wrap" style="margin-top:12px;"><div class="kpi-bar" style="width:${score}%"></div></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px; text-align:left;">
+        <div style="background:var(--surface2); border-radius:8px; padding:10px;">
+          <div style="font-size:20px; font-weight:700; font-family:'Syne',sans-serif; color:var(--green);">${resolved}</div>
+          <div style="font-size:11px; color:var(--muted);">Resolved</div>
+        </div>
+        <div style="background:var(--surface2); border-radius:8px; padding:10px;">
+          <div style="font-size:20px; font-weight:700; font-family:'Syne',sans-serif; color:var(--accent);">${sp}</div>
+          <div style="font-size:11px; color:var(--muted);">Story Points</div>
+        </div>
+        <div style="background:var(--surface2); border-radius:8px; padding:10px;">
+          <div style="font-size:20px; font-weight:700; font-family:'Syne',sans-serif; color:var(--yellow);">${total}</div>
+          <div style="font-size:11px; color:var(--muted);">Assigned</div>
+        </div>
+        <div style="background:var(--surface2); border-radius:8px; padding:10px;">
+          <div style="font-size:20px; font-weight:700; font-family:'Syne',sans-serif; color:var(--accent2);">${onTime}</div>
+          <div style="font-size:11px; color:var(--muted);">On Time</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Leaderboard
+  const lbData = devs.map(dev => {
+    const resolved = store.tickets.filter(t => t.assigned_to_id === dev.id && ['done','closed'].includes(t.status)).length;
+    const total = store.tickets.filter(t => t.assigned_to_id === dev.id).length;
+    const score = total > 0 ? Math.round((resolved/total)*100) : 0;
+    return { name:dev.name, score, resolved, total };
+  }).sort((a,b) => b.score - a.score);
+
+  const rankCls = ['r1','r2','r3'];
+  document.getElementById('leaderboardList').innerHTML = lbData.map((d,i) => `
+    <div class="leaderboard-item">
+      <div class="rank ${rankCls[i]||'rn'}">${i+1}</div>
+      <div style="flex:1;">
+        <div style="font-weight:500;">${d.name}</div>
+        <div style="font-size:12px; color:var(--muted);">${d.resolved}/${d.total} tickets resolved</div>
+      </div>
+      <div>
+        <div class="kpi-bar-wrap" style="width:120px; margin-bottom:4px;"><div class="kpi-bar" style="width:${d.score}%"></div></div>
+        <div style="font-size:12px; color:var(--muted); text-align:right;">${d.score}% score</div>
+      </div>
+    </div>`).join('') || '<div class="empty-state"><p>No developer data</p></div>';
+}
+
+// ── USERS ──
+function renderUsers() {
+  document.getElementById('usersBody').innerHTML = store.users.map(u => `
+    <tr>
+      <td>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="avatar">${u.name[0]}</div>
+          <div style="font-weight:500;">${u.name}</div>
+        </div>
+      </td>
+      <td style="color:var(--muted); font-size:13px;">${u.email}</td>
+      <td><span class="badge ${u.role === 'admin' ? 'critical' : u.role === 'manager' ? 'high' : u.role === 'developer' ? 'open' : 'closed'}">${u.role}</span></td>
+      <td style="font-size:13px; color:var(--muted);">Engineering</td>
+      <td><span class="badge ${u.is_active ? 'done' : 'closed'}">${u.is_active ? 'Active' : 'Inactive'}</span></td>
+      <td>
+        <button class="btn btn-ghost" style="padding:5px 10px; font-size:12px;" onclick="toggleUserStatus(${u.id})">${u.is_active ? 'Disable' : 'Enable'}</button>
+      </td>
+    </tr>`).join('');
+}
+
+// ── MODALS ──
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function openCreateTicket() {
+  // Populate dropdowns
+  const pSel = document.getElementById('t-project');
+  pSel.innerHTML = '<option value="">Select project...</option>' + store.projects.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  const aSel = document.getElementById('t-assignee');
+  aSel.innerHTML = '<option value="">Unassigned</option>' + store.users.filter(u => u.role === 'developer' && u.is_active).map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+  document.getElementById('t-title').value = '';
+  document.getElementById('t-desc').value = '';
+  document.getElementById('t-points').value = '0';
+  document.getElementById('t-duedate').value = '';
+  openModal('ticketModal');
+}
+
+function saveTicket() {
+  const title = document.getElementById('t-title').value.trim();
+  const projId = parseInt(document.getElementById('t-project').value);
+  if (!title) { showToast('Please enter a title', 'error'); return; }
+  if (!projId) { showToast('Please select a project', 'error'); return; }
+  const proj = getProject(projId);
+  const count = store.tickets.filter(t => t.project_id === projId).length + 1;
+  const num = `${proj.key}-${String(count).padStart(4,'0')}`;
+  const ticket = {
+    id: nextId(store.tickets),
+    ticket_number: num,
+    title,
+    description: document.getElementById('t-desc').value,
+    type: document.getElementById('t-type').value,
+    priority: document.getElementById('t-priority').value,
+    status: 'open',
+    project_id: projId,
+    sprint_id: null,
+    assigned_to_id: parseInt(document.getElementById('t-assignee').value) || null,
+    reporter_id: currentUser?.id || 1,
+    story_points: parseInt(document.getElementById('t-points').value) || 0,
+    due_date: document.getElementById('t-duedate').value || null,
+    created_at: new Date().toISOString(),
+    resolved_at: null
+  };
+  store.tickets.push(ticket);
+  saveStore();
+  closeModal('ticketModal');
+  showToast(`✅ Ticket ${num} created!`, 'success');
+  renderTickets();
+  renderDashboard();
+  document.getElementById('openCount').textContent = store.tickets.filter(t => t.status === 'open').length;
+}
+
+function openDetail(id) {
+  currentTicketId = id;
+  const t = store.tickets.find(x => x.id === id);
+  if (!t) return;
+  document.getElementById('detail-num').textContent = t.ticket_number;
+  document.getElementById('detail-title').textContent = t.title;
+  document.getElementById('detail-desc').textContent = t.description || 'No description provided.';
+  document.getElementById('detail-status').value = t.status;
+  document.getElementById('detail-priority').innerHTML = priorityBadge(t.priority);
+  document.getElementById('detail-type').innerHTML = typeIcon(t.type);
+  document.getElementById('detail-assignee').textContent = getUserName(t.assigned_to_id);
+  document.getElementById('detail-reporter').textContent = getUserName(t.reporter_id);
+  document.getElementById('detail-points').textContent = t.story_points || '0';
+  document.getElementById('detail-due').textContent = fmtDate(t.due_date);
+  document.getElementById('detail-created').textContent = fmtDate(t.created_at);
+  renderComments(id);
+  openModal('detailModal');
+}
+
+function renderComments(ticketId) {
+  const comments = store.comments.filter(c => c.ticket_id === ticketId);
+  document.getElementById('detail-comments').innerHTML = comments.length ? comments.map(c => `
+    <div class="comment-item">
+      <div class="comment-author">${getUserName(c.author_id)}</div>
+      <div class="comment-text">${c.content}</div>
+      <div class="comment-time">${fmtDate(c.created_at)}</div>
+    </div>`).join('') : '<div style="color:var(--muted); font-size:13px;">No comments yet.</div>';
+}
+
+function addComment() {
+  const content = document.getElementById('newComment').value.trim();
+  if (!content || !currentTicketId) return;
+  store.comments.push({
+    id: nextId(store.comments), ticket_id: currentTicketId,
+    author_id: currentUser?.id || 1, content, created_at: new Date().toISOString()
+  });
+  saveStore();
+  document.getElementById('newComment').value = '';
+  renderComments(currentTicketId);
+  showToast('Comment added', 'success');
+}
+
+function updateTicketStatus() {
+  const newStatus = document.getElementById('detail-status').value;
+  const t = store.tickets.find(x => x.id === currentTicketId);
+  if (!t) return;
+  t.status = newStatus;
+  if (['done','closed'].includes(newStatus)) t.resolved_at = new Date().toISOString();
+  saveStore();
+  showToast(`Status updated to ${newStatus.replace('_',' ')}`, 'info');
+  renderTickets();
+  renderDashboard();
+  renderBoard();
+}
+
+function deleteTicket(id) {
+  if (!confirm('Delete this ticket?')) return;
+  store.tickets = store.tickets.filter(t => t.id !== id);
+  saveStore();
+  showToast('Ticket deleted', 'error');
+  renderTickets();
+  renderDashboard();
+}
+
+function openCreateProject() {
+  document.getElementById('p-name').value = '';
+  document.getElementById('p-key').value = '';
+  document.getElementById('p-desc').value = '';
+  openModal('projectModal');
+}
+
+function saveProject() {
+  const name = document.getElementById('p-name').value.trim();
+  const key = document.getElementById('p-key').value.trim().toUpperCase();
+  if (!name || !key) { showToast('Name and Key are required', 'error'); return; }
+  if (store.projects.find(p => p.key === key)) { showToast('Project key already exists', 'error'); return; }
+  store.projects.push({
+    id: nextId(store.projects), name, key,
+    description: document.getElementById('p-desc').value,
+    manager_id: currentUser?.id || 1, is_active: true, created_at: new Date().toISOString()
+  });
+  saveStore();
+  closeModal('projectModal');
+  showToast(`Project ${name} created!`, 'success');
+  renderProjects();
+  // Update board filter
+  const sel = document.getElementById('boardProjectFilter');
+  sel.innerHTML = '<option value="">All Projects</option>' + store.projects.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+}
+
+function openCreateUser() {
+  ['u-name','u-email','u-pass'].forEach(id => document.getElementById(id).value = '');
+  openModal('userModal');
+}
+
+function saveUser() {
+  const name = document.getElementById('u-name').value.trim();
+  const email = document.getElementById('u-email').value.trim();
+  if (!name || !email) { showToast('Name and Email are required', 'error'); return; }
+  if (store.users.find(u => u.email === email)) { showToast('Email already exists', 'error'); return; }
+  store.users.push({
+    id: nextId(store.users), name, email,
+    role: document.getElementById('u-role').value,
+    team_id: 1, is_active: true, created_at: new Date().toISOString()
+  });
+  saveStore();
+  closeModal('userModal');
+  showToast(`${name} added to team!`, 'success');
+  renderUsers();
+  // Refresh KPI filter
+  populateKPIFilter();
+}
+
+function toggleUserStatus(id) {
+  const u = store.users.find(x => x.id === id);
+  if (u) { u.is_active = !u.is_active; saveStore(); renderUsers(); showToast(`User ${u.is_active ? 'enabled' : 'disabled'}`, 'info'); }
+}
+
+function populateKPIFilter() {
+  const sel = document.getElementById('kpiUserFilter');
+  sel.innerHTML = '<option value="">All Developers</option>' + store.users.filter(u => u.role === 'developer').map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+}
+
+// ── TOAST ──
+function showToast(msg, type='info') {
+  const icons = { success:'✅', error:'❌', info:'ℹ️' };
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+  document.getElementById('toastContainer').appendChild(toast);
+  setTimeout(() => toast.remove(), 3500);
+}
+
+// ── INIT ──
+function init() {
+  // Populate board project filter
+  const boardSel = document.getElementById('boardProjectFilter');
+  boardSel.innerHTML = '<option value="">All Projects</option>' + store.projects.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  populateKPIFilter();
+  renderDashboard();
+}
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+
+init();
+</script>
+</body>
+</html>
